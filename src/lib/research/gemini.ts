@@ -5,10 +5,13 @@ import { recommend, userContextOf } from "./recommend";
 import { EvidenceItem, ResearchRequest } from "./types";
 
 const DEFAULT_MODEL = "gemini-3.8-flash";
-const BACKUP_MODEL = "gemini-3.5-flash-lite";
+/** Tried in order. Each has its own capacity, so one being overloaded rarely blocks the others. */
+const BACKUP_MODELS = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite"];
+const BACKUP_ROUNDS = 2;
+const RETRY_PAUSE_MS = 2_000;
 const TIMEOUT_MS = 60_000;
-/** If the main model has not answered by now, the faster one starts too and the first good answer wins. */
-const BACKUP_AFTER_MS = 25_000;
+/** If the main model has not answered by now, the backups start too and the first good answer wins. */
+const BACKUP_AFTER_MS = 10_000;
 const MIN_STEPS = 3;
 
 export function getGeminiKey(): string | undefined {
@@ -241,18 +244,33 @@ export async function generateWithGemini(
     }
   };
 
-  const mainModel = process.env.LLM_MODEL?.trim() || DEFAULT_MODEL;
-  const main = attempt(mainModel);
-  const attempts = [main];
-  if (mainModel !== BACKUP_MODEL) {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const mainFailed = main.then(() => new Promise<never>(() => {}), () => undefined);
-    const slow = new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, BACKUP_AFTER_MS);
+  const pause = (ms: number) =>
+    new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, ms);
       done.signal.addEventListener("abort", () => clearTimeout(timer));
     });
-    attempts.push(Promise.race([mainFailed, slow]).then(() => attempt(BACKUP_MODEL)));
-  }
+
+  const mainModel = process.env.LLM_MODEL?.trim() || DEFAULT_MODEL;
+  const main = attempt(mainModel);
+  const mainFailed = main.then(() => new Promise<never>(() => {}), () => undefined);
+
+  const backups = async () => {
+    await Promise.race([mainFailed, pause(BACKUP_AFTER_MS)]);
+    const giveUpAt = Date.now() + TIMEOUT_MS;
+    for (let round = 0; round < BACKUP_ROUNDS; round++) {
+      for (const model of BACKUP_MODELS) {
+        if (model === mainModel) continue;
+        if (Date.now() > giveUpAt) break;
+        try {
+          return await attempt(model);
+        } catch {
+          await pause(RETRY_PAUSE_MS);
+        }
+      }
+    }
+    throw new Error("Every backup model failed");
+  };
+  const attempts = [main, backups()];
 
   try {
     return await Promise.any(attempts);
