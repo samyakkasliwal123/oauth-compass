@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateSafePublicUrl } from "./ssrf";
+import { isBlockedAddress, validateSafePublicUrl } from "./ssrf";
 
 describe("SSRF URL Validator", () => {
   it("allows safe public HTTPS URLs", () => {
@@ -81,5 +81,28 @@ describe("SSRF URL Validator", () => {
       const res = validateSafePublicUrl(target);
       expect(res.isValid).toBe(false);
     }
+  });
+
+  it("blocks disguised internal addresses", () => {
+    const targets = [
+      "http://[::1]/",
+      "http://[::ffff:127.0.0.1]/",
+      "http://[fd12:3456::1]/",
+      "http://2130706433/",
+      "http://0x7f.1/",
+      "http://localhost./",
+      "http://intranet/",
+      "ftp//example.com/oauth",
+      "https://user:pass@example.com",
+      "https://example.com:22",
+    ];
+    for (const target of targets) expect(validateSafePublicUrl(target).isValid, target).toBe(false);
+  });
+
+  it("classifies resolved addresses", () => {
+    for (const ip of ["10.0.0.1", "100.64.0.1", "::1", "fe80::1", "::ffff:10.0.0.1", "2002:0a00::1", "not-an-ip"]) {
+      expect(isBlockedAddress(ip), ip).toBe(true);
+    }
+    for (const ip of ["8.8.8.8", "2606:4700::1111"]) expect(isBlockedAddress(ip), ip).toBe(false);
   });
 });

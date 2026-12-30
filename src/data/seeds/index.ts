@@ -1,4 +1,5 @@
 import { OAuthGuide } from "@/types/guide";
+import { REFERENCE_GUIDES } from "../reference";
 import { slackSeedGuide } from "./slack";
 import { notionSeedGuide } from "./notion";
 import { googleDriveSeedGuide } from "./google-drive";
@@ -9,11 +10,5 @@ export const SEED_GUIDES: OAuthGuide[] = [
   notionSeedGuide,
   googleDriveSeedGuide,
   hubspotSeedGuide,
+  ...REFERENCE_GUIDES,
 ];
-
-export const SEED_GUIDES_MAP: Record<string, OAuthGuide> = {
-  slack: slackSeedGuide,
-  notion: notionSeedGuide,
-  "google-drive": googleDriveSeedGuide,
-  hubspot: hubspotSeedGuide,
-};

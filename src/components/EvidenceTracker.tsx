@@ -1,24 +1,25 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { SourceCitation, FactualClaim } from "@/types/guide";
 import { EvidenceStatusBadge } from "./EvidenceStatusBadge";
-import { ShieldCheck, ExternalLink, Filter, HelpCircle, CheckCircle } from "lucide-react";
+import { InlineCode } from "./InlineCode";
+import { ShieldCheck, ExternalLink } from "lucide-react";
 
 interface EvidenceTrackerProps {
   sources: SourceCitation[];
   claims: FactualClaim[];
-  appName: string;
 }
 
-export function EvidenceTracker({ sources, claims, appName }: EvidenceTrackerProps) {
-  const [filter, setFilter] = useState<"all" | "verified" | "inferred" | "unknown">("all");
+export function EvidenceTracker({ sources, claims }: EvidenceTrackerProps) {
+  const [filter, setFilter] = useState<"all" | "verified" | "likely" | "unknown">("all");
 
   const filteredClaims = claims.filter((claim) => {
     if (filter === "all") return true;
+    if (filter === "likely") return claim.verificationStatus === "likely" || claim.verificationStatus === "inferred";
     return claim.verificationStatus === filter;
   });
 
   const verifiedCount = claims.filter((c) => c.verificationStatus === "verified").length;
-  const inferredCount = claims.filter((c) => c.verificationStatus === "inferred").length;
+  const likelyCount = claims.filter((c) => ["likely", "inferred"].includes(c.verificationStatus)).length;
   const unknownCount = claims.filter((c) => c.verificationStatus === "unknown").length;
 
   return (
@@ -30,7 +31,7 @@ export function EvidenceTracker({ sources, claims, appName }: EvidenceTrackerPro
             Evidence & Fact-Checking Audit
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">
-            Every factual claim is cross-referenced with retrieved documentation and explicitly labeled.
+            The main claims in this guide, where each came from and how sure we are.
           </p>
         </div>
 
@@ -57,14 +58,14 @@ export function EvidenceTracker({ sources, claims, appName }: EvidenceTrackerPro
             Verified ({verifiedCount})
           </button>
           <button
-            onClick={() => setFilter("inferred")}
+            onClick={() => setFilter("likely")}
             className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
-              filter === "inferred"
+              filter === "likely"
                 ? "bg-amber-600 text-white"
                 : "bg-slate-800 text-amber-400 hover:text-amber-300"
             }`}
           >
-            Inferred ({inferredCount})
+            Likely ({likelyCount})
           </button>
           {unknownCount > 0 && (
             <button
@@ -102,7 +103,7 @@ export function EvidenceTracker({ sources, claims, appName }: EvidenceTrackerPro
                   {src.title} <ExternalLink className="h-3 w-3 shrink-0" />
                 </a>
                 <span className="text-[11px] text-slate-500 block mt-1">
-                  Type: {src.sourceType.replace("_", " ").toUpperCase()} • Checked: {src.lastCheckedDate}
+                  Type: {src.sourceType.replaceAll("_", " ").toUpperCase()} • Checked: {src.lastCheckedDate}
                 </span>
               </div>
               <div className="mt-2 text-[10px] text-slate-400">
@@ -127,7 +128,7 @@ export function EvidenceTracker({ sources, claims, appName }: EvidenceTrackerPro
             >
               <div className="space-y-1 max-w-2xl">
                 <p className="text-slate-200 leading-relaxed font-medium">
-                  {claim.claim}
+                  <InlineCode>{claim.claim}</InlineCode>
                 </p>
                 {claim.notes && (
                   <p className="text-[11px] text-slate-400 italic">

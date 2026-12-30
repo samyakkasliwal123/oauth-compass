@@ -1,13 +1,12 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { ManagedAuthEvaluation } from "@/types/guide";
-import { Sparkles, Check, HelpCircle, ChevronDown, ChevronUp, ExternalLink, Zap } from "lucide-react";
+import { Check, HelpCircle, ChevronDown, ChevronUp, Sparkles, Zap } from "lucide-react";
 
 interface ManagedAuthBannerProps {
   managedAuth: ManagedAuthEvaluation;
-  appName: string;
 }
 
-export function ManagedAuthBanner({ managedAuth, appName }: ManagedAuthBannerProps) {
+export function ManagedAuthBanner({ managedAuth }: ManagedAuthBannerProps) {
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -17,7 +16,7 @@ export function ManagedAuthBanner({ managedAuth, appName }: ManagedAuthBannerPro
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/20 px-2.5 py-0.5 text-xs font-semibold text-indigo-300 border border-indigo-500/30">
               <Zap className="h-3 w-3 text-indigo-400" />
-              {managedAuth.isAvailable ? "Composio Managed OAuth Available" : "Bring Your Own App Required"}
+              {managedAuth.isAvailable ? "Managed OAuth available" : "Managed OAuth not confirmed"}
             </span>
             <span className="text-xs text-slate-400">Integration Architecture Evaluation</span>
           </div>

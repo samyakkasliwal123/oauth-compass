@@ -1,6 +1,5 @@
-import React from "react";
 import Link from "next/link";
-import { Compass, Sparkles, BookOpen, ShieldCheck, ArrowRight } from "lucide-react";
+import { Compass, Sparkles, BookOpen } from "lucide-react";
 
 export function Navbar() {
   return (
@@ -9,12 +8,12 @@ export function Navbar() {
         <div className="flex items-center gap-6">
           <Link href="/" className="flex items-center gap-2.5 group">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 group-hover:bg-indigo-500 transition-colors">
-              <Compass className="h-5 w-5 animate-spin-slow" />
+              <Compass className="h-5 w-5" />
             </div>
             <div>
               <span className="text-base font-bold tracking-tight text-white flex items-center gap-1.5">
                 OAuth Compass
-                <span className="rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-400 border border-indigo-500/20">
+                <span className="hidden sm:inline rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-400 border border-indigo-500/20">
                   APM Project
                 </span>
               </span>
@@ -53,7 +52,7 @@ export function Navbar() {
             className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 transition-colors"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Research New App</span>
+            <span>New guide</span>
           </Link>
         </div>
       </div>

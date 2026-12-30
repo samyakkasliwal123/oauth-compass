@@ -6,7 +6,6 @@ export const slackSeedGuide: OAuthGuide = {
   appName: "Slack",
   providerName: "Slack Technologies (Salesforce)",
   websiteUrl: "https://slack.com",
-  logoUrl: "https://a.slack-edge.com/80588/marketing/img/meta/slack_hash_256.png",
   category: "Communication",
   shortDescription: "Enterprise workspace messaging platform with granular bot and user OAuth 2.0 scopes.",
   overview: "Slack enables AI agents to read channel messages, post automated notifications, respond in threads, and interact with team members. Slack uses an OAuth 2.0 v2 authorization code flow with distinct token types: bot tokens (`xoxb-`) for autonomous agent actions and user tokens (`xoxp-`) for acting on behalf of a specific user.",
@@ -30,7 +29,7 @@ export const slackSeedGuide: OAuthGuide = {
     },
     {
       title: "Public HTTPS Callback URL",
-      description: "A publicly accessible HTTPS endpoint (or localhost for development) to receive the temporary authorization code.",
+      description: "A publicly accessible HTTPS endpoint (or an HTTPS tunnel during development) to receive the temporary authorization code.",
       isMandatory: true,
     },
   ],
@@ -46,12 +45,12 @@ export const slackSeedGuide: OAuthGuide = {
     status: "instant",
     bestCaseDays: 0,
     typicalDays: 0,
-    extendedDays: 14,
-    summary: "Instant for custom internal workspace app; 1-3 weeks if submitting to public Slack Marketplace.",
-    explanation: "For private, direct-install, or internal workspace usage, no Slack review or approval is required. If the workspace has 'Require App Approval' turned on, an internal admin must approve it (usually same-day). Only public listing in the Slack App Directory triggers Slack's 1-3 week review.",
+    extendedDays: 84,
+    summary: "Instant for your own or directly shared app; up to about 12 weeks for a Slack Marketplace listing.",
+    explanation: "For private, direct-install, or internal workspace usage, no Slack review or approval is required. If the workspace has 'Require App Approval' turned on, an internal admin must approve it (usually same-day). Only a public Slack Marketplace listing needs Slack's review: up to 10 business days for the first check, then up to 10 weeks for the functional review.",
     conditions: [
       "0 days: Private app or direct install link with workspace admin approval.",
-      "1-3 weeks: Public listing in Slack App Directory.",
+      "Up to 10 business days plus up to 10 weeks: new listing in the Slack Marketplace.",
     ],
   },
 
@@ -64,11 +63,11 @@ export const slackSeedGuide: OAuthGuide = {
       pros: [
         "No Slack App registration or Client Secret management needed.",
         "Automatic token refresh and secure token vaulting.",
-        "Pre-verified redirect URIs and simplified authorization flows.",
+        "Works in production as well as for prototypes.",
       ],
       cons: [
         "Consent screen displays the managed platform provider rather than your custom brand name.",
-        "Restricted to standard scopes provided by the managed auth scheme.",
+        "The app is shared, so you may hit shared Slack rate limits as usage grows.",
       ],
       whenToUseCustom: [
         "You need your custom logo and enterprise brand on the Slack install dialog.",
@@ -103,9 +102,9 @@ export const slackSeedGuide: OAuthGuide = {
       whyItMatters: "Slack strictly validates incoming authorization requests against this exact URL list. Mismatched or non-HTTPS URLs cause 'bad_redirect_uri' errors.",
       whereToDo: "OAuth & Permissions > Redirect URLs",
       whereUrl: "https://api.slack.com/apps",
-      informationNeeded: ["Valid HTTPS callback URL (or http://localhost for local dev)"],
+      informationNeeded: ["Valid HTTPS callback URL"],
       howToVerifyComplete: "The redirect URL appears in the saved list with a green confirmation toast.",
-      failureRemedies: "Check that the URL has no anchor tag (#). Verify protocol is HTTPS unless using localhost. Ensure multiple redirect URIs are explicitly entered.",
+      failureRemedies: "Check that the URL has no anchor tag (#). Verify the address uses HTTPS. Ensure multiple redirect URIs are explicitly entered.",
       responsibility: "agent-assists",
       responsibilityReason: "Agent can validate URL formatting, ensure absence of anchors, and check TLS status; developer pastes into Slack UI.",
       safeCheckAvailable: true,
@@ -181,12 +180,12 @@ export const slackSeedGuide: OAuthGuide = {
 
   redirectUriRules: {
     rules: [
-      "Must use HTTPS in production; HTTP is allowed strictly for localhost during local development.",
+      "Must use HTTPS. For local development, use a tunnel that gives you an HTTPS address.",
       "Must not include URL anchors or fragments (#).",
       "Subdirectories are allowed if the base path matches the registered URL in App Management.",
       "If multiple Redirect URLs are registered, the redirect_uri query parameter in the authorization link must exactly match the redirect_uri sent in oauth.v2.access.",
     ],
-    allowedProtocols: ["https:", "http: (localhost only)"],
+    allowedProtocols: ["https:"],
     wildcardAllowed: false,
     ipAddressesAllowed: false,
     notes: "Slack throws 'bad_redirect_uri' if there is any mismatch between authorization step and token exchange step.",
@@ -226,9 +225,9 @@ export const slackSeedGuide: OAuthGuide = {
 
   testingVsProduction: {
     testingNotes: "During development, you can test directly in your own Slack workspace without any approval. Use 'Install to Workspace' in App Settings to test immediately.",
-    productionNotes: "To share your app across workspaces outside your company, navigate to 'Settings > Manage Distribution' and toggle public distribution. For Slack App Directory listing, submission requires privacy policy, app icon, and security review.",
-    userCapsOrLimits: "No user cap for direct install links. Slack App Directory requires full manual review.",
-    verificationTriggers: "Public distribution via App Directory listing triggers Slack App Review (1-3 weeks).",
+    productionNotes: "To share your app across workspaces outside your company, navigate to 'Settings > Manage Distribution' and toggle public distribution. For a Slack Marketplace listing, submission requires privacy policy, app icon, and security review.",
+    userCapsOrLimits: "No user cap for direct install links. A Slack Marketplace listing requires a full manual review.",
+    verificationTriggers: "Submitting to the Slack Marketplace starts the review (up to about 12 weeks).",
   },
 
   commonBlockers: [
@@ -261,7 +260,7 @@ export const slackSeedGuide: OAuthGuide = {
       title: "Installing via OAuth authorization code flow - Slack Developer Docs",
       url: "https://docs.slack.dev/authentication/installing-with-oauth/",
       sourceType: "official_docs",
-      lastCheckedDate: "2026-10-27",
+      lastCheckedDate: "2026-12-30",
       claimsSupported: [
         "v2 OAuth flow structure",
         "bot scopes vs user scopes separation",
@@ -269,6 +268,22 @@ export const slackSeedGuide: OAuthGuide = {
         "oauth.v2.access endpoint requirements",
         "SIWS scope conflict rule",
       ],
+    },
+    {
+      id: "slack-src-review",
+      title: "Slack Marketplace review process - Slack Developer Docs",
+      url: "https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide",
+      sourceType: "official_docs",
+      lastCheckedDate: "2026-12-30",
+      claimsSupported: ["Marketplace review times"],
+    },
+    {
+      id: "slack-src-composio",
+      title: "Managed OAuth apps - Composio Docs",
+      url: "https://docs.composio.dev/toolkits/managed-auth",
+      sourceType: "credible_secondary",
+      lastCheckedDate: "2026-12-30",
+      claimsSupported: ["Composio offers managed Slack apps"],
     },
   ],
 
@@ -302,18 +317,18 @@ export const slackSeedGuide: OAuthGuide = {
     },
     {
       id: "claim-slack-4",
-      claim: "Custom private apps require 0 external approval wait time, while Slack App Directory listing typically requires 1-3 weeks.",
-      sourceUrl: "https://docs.slack.dev/authentication/installing-with-oauth/",
+      claim: "A new Slack Marketplace listing can take up to 10 business days for the preliminary review and up to 10 weeks for the functional review.",
+      sourceUrl: "https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide",
       sourceType: "official_docs",
       verificationStatus: "verified",
       confidence: "high",
       isDirectlySupported: true,
-      notes: "App Directory turnaround is an estimate published in Slack developer community guides.",
+      notes: "Published apps that resubmit changes are quoted up to 6 weeks for the functional review.",
     },
   ],
 
   isSeeded: true,
   generatedAt: "2026-10-27T18:30:00Z",
-  lastUpdated: "2026-10-27T18:30:00Z",
-  researchVersion: "1.0-official-verified",
+  lastUpdated: "2026-12-30T10:00:00Z",
+  researchVersion: "2.0-curated",
 };

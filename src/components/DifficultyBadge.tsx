@@ -45,7 +45,7 @@ export function DifficultyBadge({
   const style = styles[difficulty] || styles.Moderate;
 
   return (
-    <div className="inline-flex flex-col">
+    <div className="inline-flex flex-col items-start">
       <span
         className={cn(
           "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium border",

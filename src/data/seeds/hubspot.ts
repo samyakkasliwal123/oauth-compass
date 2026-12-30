@@ -6,7 +6,6 @@ export const hubspotSeedGuide: OAuthGuide = {
   appName: "HubSpot",
   providerName: "HubSpot, Inc.",
   websiteUrl: "https://developers.hubspot.com",
-  logoUrl: "https://cdn2.hubspot.net/hubfs/53/assets/hubspot.com/style-guide/module-images/HubSpot_Logos/HubSpot-Inversed-Favicon.png",
   category: "CRM & Sales",
   shortDescription: "Inbound CRM and marketing automation platform with granular CRM object scopes and 30-minute short-lived access tokens.",
   overview: "HubSpot uses the OAuth 2.0 Authorization Code grant to connect apps to CRM portals. Unlike simple API services, HubSpot requires a dedicated Developer Account (distinct from standard CRM portals) to create public apps. Access tokens are strictly short-lived (1800 seconds / 30 minutes), necessitating robust refresh token rotation. Furthermore, only HubSpot Super Admins or users with Marketplace Access permissions can authorize apps.",
@@ -52,12 +51,12 @@ export const hubspotSeedGuide: OAuthGuide = {
     status: "instant",
     bestCaseDays: 0,
     typicalDays: 0,
-    extendedDays: 10,
-    summary: "Instant (0 days) for direct authorization link installation; 5-10 business days for public HubSpot App Marketplace listing.",
-    explanation: "Any HubSpot Super Admin can install your app immediately using your authorization link. No HubSpot approval or review is required for direct-install multi-tenant applications. Listing your app publicly on the HubSpot App Marketplace requires technical verification, which takes approximately 5-10 business days.",
+    extendedDays: 60,
+    summary: "Instant when customers install from your link; up to about 60 days for a HubSpot Marketplace listing.",
+    explanation: "Any HubSpot Super Admin can install your app immediately using your authorization link. No HubSpot approval or review is required for direct-install multi-tenant applications. Listing your app publicly on the HubSpot App Marketplace requires a manual review. HubSpot says the review and feedback process should take no more than 60 days from the time feedback is shared, and the app needs at least three active installs first.",
     conditions: [
       "0 days: Standard multi-tenant installation via direct OAuth link.",
-      "5-10 business days: Listing on the public HubSpot App Marketplace.",
+      "Up to about 60 days: HubSpot Marketplace listing, after at least three active installs.",
     ],
   },
 
@@ -73,7 +72,7 @@ export const hubspotSeedGuide: OAuthGuide = {
         "Pre-configured tool actions for CRM contacts, companies, deals, tickets, and engagements.",
       ],
       cons: [
-        "Install screen shows Composio's verified application rather than your custom company logo.",
+        "The install screen shows Composio's app rather than your company name.",
       ],
       whenToUseCustom: [
         "You want your custom logo and branding displayed on the HubSpot install screen.",
@@ -103,7 +102,7 @@ export const hubspotSeedGuide: OAuthGuide = {
       id: "hubspot-step-2",
       order: 2,
       title: "Create an App and Open Auth Settings",
-      whatToDo: "In your developer account, click 'Create an app'. In the 'Auth' tab, locate your Client ID and Client Secret. Enter your App Name, description, and logo.",
+      whatToDo: "In your developer account, create an app. HubSpot now calls this kind a legacy public app; apps on its newer developer platform follow a separate OAuth quickstart. For a legacy public app, click 'Create an app'. In the 'Auth' tab, locate your Client ID and Client Secret. Enter your App Name, description, and logo.",
       whyItMatters: "Allocates your unique OAuth credentials and establishes your app identity.",
       whereToDo: "Developer Account > Apps > [Your App] > Auth",
       whereUrl: "https://app.hubspot.com",
@@ -150,7 +149,7 @@ export const hubspotSeedGuide: OAuthGuide = {
       id: "hubspot-step-5",
       order: 5,
       title: "Implement Token Exchange & 30-Minute Refresh Routine",
-      whatToDo: "Build authorization URL: `https://app.hubspot.com/oauth/authorize?client_id=...&scope=...&redirect_uri=...`. On callback, POST to `https://api.hubapi.com/oauth/v3/token` with `grant_type=authorization_code`. Schedule refresh token execution prior to the 1800-second expiration.",
+      whatToDo: "Build authorization URL: `https://app.hubspot.com/oauth/authorize?client_id=...&scope=...&redirect_uri=...`. On callback, POST to `https://api.hubapi.com/oauth/2026-09/token` with `grant_type=authorization_code`. Schedule refresh token execution prior to the 1800-second expiration.",
       whyItMatters: "HubSpot access tokens expire in 30 minutes. If tokens are not proactively refreshed with the `refresh_token`, subsequent API calls fail with 401 Unauthorized.",
       whereToDo: "Agent Application Server",
       informationNeeded: ["HUBSPOT_CLIENT_ID", "HUBSPOT_CLIENT_SECRET", "Redirect URI"],
@@ -159,7 +158,7 @@ export const hubspotSeedGuide: OAuthGuide = {
       responsibility: "agent-can-perform",
       responsibilityReason: "Agent writes token exchange, storage, and automated proactive token refresh scheduling code.",
       safeCheckAvailable: true,
-      safeCheckDescription: "Verify POST request structure against HubSpot v3 token endpoint schema.",
+      safeCheckDescription: "Verify POST request structure against the current HubSpot token endpoint.",
     },
   ],
 
@@ -230,8 +229,8 @@ export const hubspotSeedGuide: OAuthGuide = {
   testingVsProduction: {
     testingNotes: "Inside your Developer Account, click 'Testing' > 'Create app test account' to spin up a mock CRM portal loaded with sample contacts and deals.",
     productionNotes: "To publish to the public HubSpot App Marketplace, complete the marketplace listing form, provide support email, and submit for technical review.",
-    userCapsOrLimits: "No user caps for direct install link usage.",
-    verificationTriggers: "HubSpot App Marketplace listing requires 5-10 business days review.",
+    userCapsOrLimits: "We found no published install limit for unlisted apps. Confirm this with HubSpot before a large launch.",
+    verificationTriggers: "Submitting a HubSpot Marketplace listing.",
   },
 
   commonBlockers: [
@@ -246,7 +245,7 @@ export const hubspotSeedGuide: OAuthGuide = {
       issue: "Token Expired (401 Unauthorized after 30 mins)",
       symptoms: "Agent successfully makes requests for 30 minutes, then all subsequent calls fail with 401 Unauthorized.",
       cause: "HubSpot access tokens expire in exactly 1800 seconds (30 minutes).",
-      remedy: "Use the `refresh_token` to make a POST to `https://api.hubapi.com/oauth/v3/token` with `grant_type=refresh_token` at the 25-minute mark.",
+      remedy: "Use the `refresh_token` to make a POST to `https://api.hubapi.com/oauth/2026-09/token` with `grant_type=refresh_token` at the 25-minute mark.",
       agentAssistance: "Agent provides an automated token-manager utility that refreshes tokens proactively.",
     },
     {
@@ -264,14 +263,37 @@ export const hubspotSeedGuide: OAuthGuide = {
       title: "Working with OAuth - HubSpot Developer Documentation",
       url: "https://developers.hubspot.com/docs/api/working-with-oauth",
       sourceType: "official_docs",
-      lastCheckedDate: "2026-10-27",
+      lastCheckedDate: "2026-12-30",
       claimsSupported: [
-        "OAuth 2.0 flow with v3 token endpoint",
-        "30-minute access token lifespan and refresh token requirement",
+        "Authorization flow for public apps",
         "Super Admin install requirement",
         "Domain-based redirect URI rule (no raw IPs)",
         "optional_scope parameter usage",
       ],
+    },
+    {
+      id: "hubspot-src-tokens",
+      title: "Manage OAuth access tokens - HubSpot Developer Documentation",
+      url: "https://developers.hubspot.com/docs/api-reference/latest/authentication/manage-oauth-tokens",
+      sourceType: "official_api_ref",
+      lastCheckedDate: "2026-12-30",
+      claimsSupported: ["Current token endpoint", "30-minute access tokens"],
+    },
+    {
+      id: "hubspot-src-listing",
+      title: "App listing requirements - HubSpot Developer Documentation",
+      url: "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/app-marketplace-listing-requirements",
+      sourceType: "official_policy",
+      lastCheckedDate: "2026-12-30",
+      claimsSupported: ["Manual review and timing", "Three active installs needed"],
+    },
+    {
+      id: "hubspot-src-composio",
+      title: "HubSpot toolkit - Composio Docs",
+      url: "https://docs.composio.dev/toolkits/hubspot",
+      sourceType: "credible_secondary",
+      lastCheckedDate: "2026-12-30",
+      claimsSupported: ["Composio-managed OAuth is available"],
     },
   ],
 
@@ -279,7 +301,7 @@ export const hubspotSeedGuide: OAuthGuide = {
     {
       id: "claim-hubspot-1",
       claim: "HubSpot access tokens expire in 1800 seconds (30 minutes), requiring refresh token exchange.",
-      sourceUrl: "https://developers.hubspot.com/docs/api/working-with-oauth",
+      sourceUrl: "https://developers.hubspot.com/docs/api-reference/latest/authentication/manage-oauth-tokens",
       sourceType: "official_docs",
       verificationStatus: "verified",
       confidence: "high",
@@ -305,8 +327,8 @@ export const hubspotSeedGuide: OAuthGuide = {
     },
     {
       id: "claim-hubspot-4",
-      claim: "Direct installation of custom OAuth apps has 0 days external approval wait time, whereas App Marketplace listing takes 5-10 business days.",
-      sourceUrl: "https://developers.hubspot.com/docs/api/working-with-oauth",
+      claim: "HubSpot Marketplace listings are reviewed manually; the review and feedback process should take no more than 60 days from the time feedback is shared.",
+      sourceUrl: "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/app-marketplace-listing-requirements",
       sourceType: "official_docs",
       verificationStatus: "verified",
       confidence: "high",
@@ -316,6 +338,6 @@ export const hubspotSeedGuide: OAuthGuide = {
 
   isSeeded: true,
   generatedAt: "2026-10-27T18:30:00Z",
-  lastUpdated: "2026-10-27T18:30:00Z",
-  researchVersion: "1.0-official-verified",
+  lastUpdated: "2026-12-30T10:00:00Z",
+  researchVersion: "2.0-curated",
 };
