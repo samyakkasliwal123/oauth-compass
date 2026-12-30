@@ -38,7 +38,7 @@ The AI does not get the last word on evidence. After Gemini answers, the server:
 - removes setup links that point away from the provider and its sources
 - sets the name, dates and ID itself.
 
-If Gemini's main model is slow, a faster one starts after 25 seconds and the first good answer is used. Guides with fewer than three steps are rejected.
+If Gemini's main model is slow or overloaded, faster models are tried and the first good answer is used. Guides with fewer than three steps are rejected.
 
 This reduces made-up facts but cannot rule them out, so generated guides say they have not been reviewed.
 

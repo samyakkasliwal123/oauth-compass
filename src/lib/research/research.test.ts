@@ -187,7 +187,7 @@ describe("full research run", () => {
         return new Promise<Response>((_, reject) => init.signal!.addEventListener("abort", () => { mainStopped = true; reject(new Error("stopped")); }));
       }));
       const run = generateOAuthGuide(asana);
-      await vi.advanceTimersByTimeAsync(26_000);
+      await vi.advanceTimersByTimeAsync(11_000);
       expect((await run).guide.researchVersion).toBe("3.0-ai-researched");
       expect(mainStopped).toBe(true);
     } finally {
@@ -195,7 +195,26 @@ describe("full research run", () => {
     }
   });
 
+  it("tries another model when one is overloaded", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubEnv("TAVILY_API_KEY", "t");
+      vi.stubEnv("GEMINI_API_KEY", "g");
+      vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+        if (url.includes("tavily")) return json({ results: [{ title: official.title, url: official.url, content: official.content }] });
+        if (url.includes("gemini-3.6-flash")) return json({ candidates: [{ content: { parts: [{ text: modelAnswer() }] } }] });
+        return json({}, 503);
+      }));
+      const run = generateOAuthGuide(asana);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect((await run).guide.researchVersion).toBe("3.0-ai-researched");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("falls back and says so when the AI answer is unusable", async () => {
+    vi.useFakeTimers();
     vi.stubEnv("TAVILY_API_KEY", "t");
     vi.stubEnv("GEMINI_API_KEY", "g");
     vi.stubGlobal("fetch", vi.fn(async (url: string) =>
@@ -203,7 +222,10 @@ describe("full research run", () => {
         ? json({ results: [{ title: official.title, url: official.url, content: official.content }] })
         : json({ candidates: [{ content: { parts: [{ text: '{"appName":"broken"}' }] } }] })
     ));
-    const { guide } = await generateOAuthGuide(asana);
+    const run = generateOAuthGuide(asana);
+    await vi.advanceTimersByTimeAsync(30_000);
+    const { guide } = await run;
+    vi.useRealTimers();
     expect(guide.researchVersion).toBe("3.0-starter");
     expect(guide.overview).toContain("did not finish");
     expect(guide.steps[0].whereUrl).toBe(official.url);
