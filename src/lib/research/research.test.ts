@@ -4,7 +4,7 @@ import { OAuthGuideSchema } from "@/lib/schema";
 import { getGuide } from "@/lib/storage";
 import { SEED_GUIDES } from "@/data/seeds";
 import { POST } from "@/app/api/research/route";
-import { isSameSite, pageToEvidence } from "./evidence";
+import { findAuthLinks, isSameSite, pageToEvidence } from "./evidence";
 import { buildGuideFromModel } from "./gemini";
 import { generateOAuthGuide, normalizeInput, slugify } from "./service";
 import { EvidenceItem } from "./types";
@@ -93,6 +93,17 @@ describe("evidence", () => {
   });
 });
 
+describe("finding OAuth pages", () => {
+  it("follows the provider's own authentication links, best first", () => {
+    const html = `<a href="/docs/scopes">S</a><a href="/docs/OAuth#x">O</a><a href="https://evil.io/oauth">E</a>
+      <a href="/oauth.css">C</a><a href="/login?next=oauth">L</a><a href="/blog">B</a>`;
+    expect(findAuthLinks(html, "https://developers.asana.com/", asana.appWebsite)).toEqual([
+      "https://developers.asana.com/docs/OAuth",
+      "https://developers.asana.com/docs/scopes",
+    ]);
+  });
+});
+
 describe("AI output", () => {
   const request = normalizeInput(asana);
 
@@ -119,6 +130,11 @@ describe("AI output", () => {
     const steps = structuredClone(SEED_GUIDES[0].steps);
     steps[0].whereUrl = "https://phishing.example/login";
     expect(buildGuideFromModel(modelAnswer({ steps }), request, [official]).steps[0].whereUrl).toBeUndefined();
+  });
+
+  it("rejects a guide that is too thin to help", () => {
+    const steps = SEED_GUIDES[0].steps.slice(0, 1);
+    expect(() => buildGuideFromModel(modelAnswer({ steps }), request, [official])).toThrow("too few steps");
   });
 
   it("does not promise a managed app without evidence", () => {
@@ -157,6 +173,26 @@ describe("full research run", () => {
     expect(guide.researchVersion).toBe("3.0-ai-researched");
     expect(models[1]).toContain("gemini-3.5-flash-lite");
     expect(models[0]).not.toContain("key=");
+  });
+
+  it("does not make visitors wait for a slow main model", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubEnv("TAVILY_API_KEY", "t");
+      vi.stubEnv("GEMINI_API_KEY", "g");
+      let mainStopped = false;
+      vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+        if (url.includes("tavily")) return json({ results: [{ title: official.title, url: official.url, content: official.content }] });
+        if (url.includes("flash-lite")) return json({ candidates: [{ content: { parts: [{ text: modelAnswer() }] } }] });
+        return new Promise<Response>((_, reject) => init.signal!.addEventListener("abort", () => { mainStopped = true; reject(new Error("stopped")); }));
+      }));
+      const run = generateOAuthGuide(asana);
+      await vi.advanceTimersByTimeAsync(26_000);
+      expect((await run).guide.researchVersion).toBe("3.0-ai-researched");
+      expect(mainStopped).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("falls back and says so when the AI answer is unusable", async () => {

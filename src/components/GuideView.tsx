@@ -350,6 +350,9 @@ export function GuideView({ guide, sharePath }: GuideViewProps) {
               <FileCode className="h-4 w-4 text-indigo-400" />
               Redirect URI Rules & Validation
             </h3>
+            {guide.redirectUriRules.rules.length === 0 && (
+              <p className="text-xs text-slate-400">No callback rules were confirmed. Check the provider documentation.</p>
+            )}
             <ul className="space-y-2 text-xs text-slate-300 list-disc list-inside">
               {guide.redirectUriRules.rules.map((rule, i) => (
                 <li key={i} className="leading-relaxed"><InlineCode>{rule}</InlineCode></li>

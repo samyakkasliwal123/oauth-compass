@@ -6,7 +6,10 @@ import { EvidenceItem, ResearchRequest } from "./types";
 
 const DEFAULT_MODEL = "gemini-3.8-flash";
 const BACKUP_MODEL = "gemini-3.5-flash-lite";
-const TIMEOUT_MS = 50_000;
+const TIMEOUT_MS = 60_000;
+/** If the main model has not answered by now, the faster one starts too and the first good answer wins. */
+const BACKUP_AFTER_MS = 25_000;
+const MIN_STEPS = 3;
 
 export function getGeminiKey(): string | undefined {
   return (process.env.GEMINI_API_KEY || process.env.LLM_API_KEY)?.trim() || undefined;
@@ -21,7 +24,8 @@ Rules:
 4. Keep hands-on time ("activeEffortMinutes") separate from waiting for approval ("externalWaitTime"). If the evidence gives no waiting time, use status "unknown" and null for the day counts.
 5. Responsibility labels: "agent-can-perform" for code and checks, "agent-assists" when a developer must confirm, "developer-must-perform" for logins, legal terms and secrets.
 6. Set managedAuth.isAvailable to true only if the evidence says Composio offers a managed OAuth app for this product.
-7. Write 4 to 7 steps in plain, short sentences. Leave out optional fields you cannot support.
+7. Always write 4 to 7 steps in plain, short sentences, covering at least: registering the app, setting the callback address, choosing permissions, and exchanging the code for tokens. Where the EVIDENCE does not cover a step, describe the usual OAuth 2.0 practice and set its "evidenceStatus" to "inferred".
+8. Include every scope name, endpoint, token lifetime and callback rule that the EVIDENCE states. Leave out optional fields you cannot support.
 
 Return one JSON object with this shape (allowed values are separated by |):
 {
@@ -45,7 +49,7 @@ Return one JSON object with this shape (allowed values are separated by |):
  "claims": [{"claim":string,"sourceUrl":string,"verificationStatus":"verified"|"likely"|"inferred"|"unknown","confidence":"high"|"medium"|"low","isDirectlySupported":boolean,"notes":string}]
 }`;
 
-async function callGemini(apiKey: string, model: string, prompt: string): Promise<string> {
+async function callGemini(apiKey: string, model: string, prompt: string, signal: AbortSignal): Promise<string> {
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     {
@@ -60,7 +64,7 @@ async function callGemini(apiKey: string, model: string, prompt: string): Promis
           thinkingConfig: { thinkingLevel: "low" },
         },
       }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
     }
   );
   if (!res.ok) throw new Error(`Gemini returned status ${res.status}`);
@@ -155,6 +159,7 @@ export function buildGuideFromModel(
     };
   });
 
+  if (listOf(draft.steps).length < MIN_STEPS) throw new Error("Model wrote too few steps");
   const steps = listOf(draft.steps).map((s, i) => ({
     ...s,
     id: `step-${i + 1}`,
@@ -224,13 +229,37 @@ export async function generateWithGemini(
     ),
   ].join("\n");
 
-  const models = [...new Set([process.env.LLM_MODEL?.trim() || DEFAULT_MODEL, BACKUP_MODEL])];
-  for (const model of models) {
+  const done = new AbortController();
+  const attempt = async (model: string) => {
     try {
-      return buildGuideFromModel(await callGemini(apiKey, model, prompt), request, evidence);
+      return buildGuideFromModel(await callGemini(apiKey, model, prompt, done.signal), request, evidence);
     } catch (err) {
-      console.error(`Guide generation with ${model} failed:`, err instanceof Error ? err.message : err);
+      if (!done.signal.aborted) {
+        console.warn(`Guide generation with ${model} failed:`, err instanceof Error ? err.message : err);
+      }
+      throw err;
     }
+  };
+
+  const mainModel = process.env.LLM_MODEL?.trim() || DEFAULT_MODEL;
+  const main = attempt(mainModel);
+  const attempts = [main];
+  if (mainModel !== BACKUP_MODEL) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const mainFailed = main.then(() => new Promise<never>(() => {}), () => undefined);
+    const slow = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, BACKUP_AFTER_MS);
+      done.signal.addEventListener("abort", () => clearTimeout(timer));
+    });
+    attempts.push(Promise.race([mainFailed, slow]).then(() => attempt(BACKUP_MODEL)));
   }
-  return null;
+
+  try {
+    return await Promise.any(attempts);
+  } catch {
+    console.error("No AI model produced a usable guide.");
+    return null;
+  } finally {
+    done.abort();
+  }
 }
