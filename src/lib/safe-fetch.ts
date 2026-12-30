@@ -4,7 +4,7 @@ import https from "node:https";
 import type { LookupFunction } from "node:net";
 import { isBlockedAddress, validateSafePublicUrl } from "./ssrf";
 
-const MAX_BYTES = 500_000;
+const MAX_BYTES = 1_500_000;
 const MAX_REDIRECTS = 3;
 
 export interface SafeFetchResult {

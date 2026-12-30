@@ -68,9 +68,11 @@ export function pageToEvidence(html: string, url: string, websiteUrl: string): E
   if (/\b(404|not found|page not found)\b/i.test(title)) return null;
   if (!isSameSite(url, websiteUrl)) return null;
 
+  // Prefer the article itself, so menus do not crowd out the useful text.
+  const cleaned = html.replace(/<(script|style|noscript|svg|nav|header|footer|aside)\b[\s\S]*?<\/\1>/gi, " ");
+  const article = cleaned.match(/<(main|article)\b[\s\S]*<\/\1>/i)?.[0] ?? "";
   const text = decodeEntities(
-    html
-      .replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ")
+    (/\bOAuth\b/i.test(article) ? article : cleaned)
       .replace(/<!--[\s\S]*?-->/g, " ")
       .replace(/<[^>]+>/g, " ")
   )
@@ -84,32 +86,63 @@ export function pageToEvidence(html: string, url: string, websiteUrl: string): E
   return {
     title: (title || url).slice(0, 200),
     url,
-    content: text.slice(start, start + 1200),
+    content: text.slice(start, start + 6000),
     domain: hostOf(url),
     isOfficial: true,
   };
 }
 
-/** Without a search key, look for OAuth pages in the usual places on the provider's own site. */
+/** Finds links to authentication pages on the provider's own site, best matches first. */
+export function findAuthLinks(html: string, pageUrl: string, websiteUrl: string): string[] {
+  const links = new Map<string, number>();
+  for (const [, href] of html.matchAll(/href=["']([^"'#]+)/gi)) {
+    let url: URL;
+    try {
+      url = new URL(decodeEntities(href), pageUrl);
+    } catch {
+      continue;
+    }
+    const path = url.pathname.toLowerCase();
+    if (!isSameSite(url.href, websiteUrl) || /\.(css|js|png|svg|jpe?g|pdf|xml|json|woff2?)$/.test(path)) continue;
+    if (/log-?in|sign-?(in|up)|register/.test(path)) continue;
+    const score = /oauth/.test(path) ? 3 : /authenticat|authoriz/.test(path) ? 2 : /scopes|permissions/.test(path) ? 1 : 0;
+    if (score > 0) links.set(url.origin + url.pathname, score);
+  }
+  return [...links].sort((x, y) => y[1] - x[1]).map(([url]) => url);
+}
+
+/** Without a search key, find OAuth pages on the provider's own site and follow their links once. */
 async function probeWebsite(websiteUrl: string): Promise<EvidenceItem[]> {
   const base = baseDomain(websiteUrl);
-  const candidates = [
+  const roots = [`https://developers.${base}`, `https://developer.${base}`, `https://docs.${base}`, `https://${base}`];
+  const first = [
     websiteUrl,
+    ...roots.slice(0, 3),
+    ...roots.flatMap((root) => [`${root}/docs/oauth`, `${root}/docs/authentication`]),
     `https://${base}/developers`,
-    `https://${base}/docs/oauth`,
-    `https://${base}/docs/api`,
     `https://${base}/docs`,
-    `https://developers.${base}/`,
-    `https://developer.${base}/`,
-    `https://docs.${base}/`,
   ];
+  const seen = new Set(first.map(normalizeUrl));
 
-  const pages = await Promise.all(candidates.map((url) => safeFetchText(url)));
-  return pages.flatMap((page) => {
-    if (!page || page.status !== 200) return [];
-    const item = pageToEvidence(page.text, page.url, websiteUrl);
-    return item ? [item] : [];
-  });
+  const load = async (urls: string[]) =>
+    (await Promise.all(urls.map((url) => safeFetchText(url)))).flatMap((page) =>
+      page && page.status === 200 ? [page] : []
+    );
+
+  const pages = await load(first);
+  const next = [...new Set(pages.flatMap((page) => findAuthLinks(page.text, page.url, websiteUrl)))]
+    .filter((url) => !seen.has(normalizeUrl(url)))
+    .slice(0, 8);
+  pages.push(...(await load(next)));
+
+  // Pages about OAuth come before pages that only mention it.
+  const relevance = (item: EvidenceItem) =>
+    (/oauth|authenticat|authoriz/i.test(`${item.title} ${item.url}`) ? 100 : 0) +
+    (item.content.match(/oauth|redirect_uri|client_id|scope/gi)?.length ?? 0);
+  return pages
+    .flatMap((page) => pageToEvidence(page.text, page.url, websiteUrl) ?? [])
+    .sort((x, y) => relevance(y) - relevance(x))
+    .slice(0, 8);
 }
 
 export async function gatherEvidence(request: ResearchRequest): Promise<EvidenceItem[]> {

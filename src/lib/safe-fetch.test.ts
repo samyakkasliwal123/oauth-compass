@@ -8,7 +8,7 @@ let base: string;
 
 beforeAll(async () => {
   server = http.createServer((req, res) => {
-    if (req.url === "/big") return void res.end("x".repeat(2_000_000));
+    if (req.url === "/big") return void res.end("x".repeat(5_000_000));
     if (req.url === "/slow") return;
     res.end("internal secret");
   });
@@ -32,7 +32,7 @@ describe("safe fetching", () => {
 
   it("stops reading very large pages", async () => {
     const res = await requestOnce(`${base}/big`, 2000, () => false);
-    expect(res.text.length).toBeLessThan(700_000);
+    expect(res.text.length).toBeLessThan(1_700_000);
   });
 
   it("gives up on slow servers", async () => {
