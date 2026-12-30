@@ -31,19 +31,24 @@
   background: #334155;
 }
 
-/* Print Stylesheet for clean export */
+/* Print: dark text on white, with every checklist step opened (see print:block) */
 @media print {
-  header, footer, button, .no-print {
+  header,
+  footer,
+  button,
+  .no-print {
     display: none !important;
   }
+  *,
+  *::before,
+  *::after {
+    background: transparent !important;
+    color: #111827 !important;
+    border-color: #d1d5db !important;
+    box-shadow: none !important;
+  }
+  html,
   body {
     background: white !important;
-    color: black !important;
-  }
-  .print-clean {
-    border: none !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    color: black !important;
   }
 }

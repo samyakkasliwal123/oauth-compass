@@ -18,7 +18,7 @@ export function Footer() {
             </p>
             <div className="flex items-center gap-2 text-emerald-400 text-[11px]">
               <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Evidence-Audited • SSRF-Protected • Strict Zod Validation</span>
+              <span>Every main claim links to its source</span>
             </div>
           </div>
 

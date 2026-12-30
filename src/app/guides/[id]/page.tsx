@@ -1,40 +1,25 @@
-import React from "react";
-import { notFound } from "next/navigation";
-import { guideStorage } from "@/lib/storage";
+import { notFound, redirect } from "next/navigation";
+import type { Metadata } from "next";
 import { GuideView } from "@/components/GuideView";
-import { Metadata } from "next";
+import { getCuratedGuide, getGuide } from "@/lib/storage";
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}): Promise<Metadata> {
-  const { id } = await params;
-  const guide = guideStorage.getGuideByIdOrSlug(id);
+type Props = { params: Promise<{ id: string }> };
 
-  if (!guide) {
-    return {
-      title: "Shared Guide Not Found — OAuth Compass",
-    };
-  }
-
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const guide = await getGuide((await params).id);
+  if (!guide) return { title: "Guide not found | OAuth Compass" };
   return {
-    title: `${guide.appName} OAuth 2.0 Setup Guide — OAuth Compass`,
+    title: `${guide.appName} OAuth setup guide | OAuth Compass`,
     description: guide.shortDescription,
+    robots: { index: false },
   };
 }
 
-export default async function SharedGuidePage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function SavedGuidePage({ params }: Props) {
   const { id } = await params;
-  const guide = guideStorage.getGuideByIdOrSlug(id);
-
-  if (!guide) {
-    notFound();
-  }
-
-  return <GuideView guide={guide} isPersistentShare={true} />;
+  const curated = getCuratedGuide(id);
+  if (curated) redirect(`/apps/${curated.slug}`);
+  const guide = await getGuide(id);
+  if (!guide) notFound();
+  return <GuideView guide={guide} sharePath={`/guides/${guide.id}`} />;
 }

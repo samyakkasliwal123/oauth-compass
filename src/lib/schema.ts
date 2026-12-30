@@ -1,5 +1,20 @@
 import { z } from "zod";
 
+/**
+ * Links are rendered as <a href>, and guides can come from an AI model or a share link,
+ * so only http(s) URLs are ever accepted (this rejects javascript:, data: and similar).
+ */
+export const HttpUrlSchema = z.string().max(2000).refine(
+  (value) => {
+    try {
+      return ["http:", "https:"].includes(new URL(value).protocol);
+    } catch {
+      return false;
+    }
+  },
+  { message: "Must be a valid http(s) URL" }
+);
+
 export const ResponsibilityStateSchema = z.enum([
   "agent-can-perform",
   "agent-assists",
@@ -43,7 +58,7 @@ export const ConfidenceLevelSchema = z.enum(["high", "medium", "low"]);
 export const SourceCitationSchema = z.object({
   id: z.string(),
   title: z.string().min(1),
-  url: z.string().url(),
+  url: HttpUrlSchema,
   sourceType: SourceTypeSchema,
   lastCheckedDate: z.string(),
   claimsSupported: z.array(z.string()),
@@ -54,7 +69,7 @@ export const SourceCitationSchema = z.object({
 export const FactualClaimSchema = z.object({
   id: z.string(),
   claim: z.string().min(1),
-  sourceUrl: z.string(),
+  sourceUrl: HttpUrlSchema,
   sourceTitle: z.string().optional(),
   sourceDomain: z.string().optional(),
   relevantExcerpt: z.string().optional(),
@@ -84,7 +99,7 @@ export const SetupStepSchema = z.object({
   whatToDo: z.string().min(1),
   whyItMatters: z.string().min(1),
   whereToDo: z.string().min(1),
-  whereUrl: z.string().url().optional(),
+  whereUrl: HttpUrlSchema.optional(),
   informationNeeded: z.array(z.string()),
   howToVerifyComplete: z.string().min(1),
   failureRemedies: z.string().min(1),
@@ -92,13 +107,13 @@ export const SetupStepSchema = z.object({
   responsibilityReason: z.string().min(1),
   safeCheckAvailable: z.boolean(),
   safeCheckDescription: z.string().optional(),
-  evidenceStatus: z.enum(["verified", "likely", "unknown"]).optional(),
+  evidenceStatus: VerificationStatusSchema.optional(),
   sourceReferences: z.array(z.string()).optional(),
 });
 
 export const ConsoleNavigationSchema = z.object({
   consoleName: z.string(),
-  directUrl: z.string().url().optional(),
+  directUrl: HttpUrlSchema.optional(),
   navigationPath: z.array(z.string()),
   keyFields: z.array(
     z.object({
@@ -158,8 +173,8 @@ export const OAuthGuideSchema = z.object({
   slug: z.string().min(1),
   appName: z.string().min(1),
   providerName: z.string().min(1),
-  websiteUrl: z.string().url(),
-  logoUrl: z.string().optional(),
+  websiteUrl: HttpUrlSchema,
+  logoUrl: HttpUrlSchema.optional(),
   category: AppCategorySchema,
   shortDescription: z.string().min(1),
   overview: z.string().min(1),
@@ -239,4 +254,4 @@ export const GenerateGuideInputSchema = z.object({
   path: ["appName"],
 });
 
-export type GenerateGuideInput = z.infer<typeof GenerateGuideInputSchema>;
+export type GenerateGuideInput = z.input<typeof GenerateGuideInputSchema>;

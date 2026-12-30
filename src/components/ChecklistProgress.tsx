@@ -5,6 +5,7 @@ import { SetupStep } from "@/types/guide";
 import { ResponsibilityBadge } from "./ResponsibilityBadge";
 import { CheckCircle2, Circle, ChevronDown, ChevronUp, AlertCircle, ExternalLink, ShieldCheck, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { InlineCode } from "./InlineCode";
 
 interface ChecklistProgressProps {
   guideId: string;
@@ -16,20 +17,20 @@ export function ChecklistProgress({ guideId, steps }: ChecklistProgressProps) {
   const [expandedSteps, setExpandedSteps] = useState<Record<string, boolean>>({
     [steps[0]?.id || ""]: true, // first step open by default
   });
-  const [isLoaded, setIsLoaded] = useState(false);
 
   const storageKey = `oauth_compass_progress_${guideId}`;
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        setCompletedSteps(JSON.parse(saved));
+    // Read after the first paint, because the server cannot see this browser's storage.
+    const timer = setTimeout(() => {
+      try {
+        const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+        if (saved && typeof saved === "object") setCompletedSteps(saved as Record<string, boolean>);
+      } catch (e) {
+        console.warn("Could not read saved checklist progress:", e);
       }
-    } catch (e) {
-      console.warn("Could not read localStorage for checklist:", e);
-    }
-    setIsLoaded(true);
+    }, 0);
+    return () => clearTimeout(timer);
   }, [storageKey]);
 
   const toggleComplete = (stepId: string) => {
@@ -138,11 +139,11 @@ export function ChecklistProgress({ guideId, steps }: ChecklistProgressProps) {
                       <span className="text-xs font-bold text-slate-500">Step {step.order}</span>
                       <h4
                         className={cn(
-                          "text-sm font-semibold truncate",
+                          "text-sm font-semibold",
                           isDone ? "text-slate-300 line-through opacity-80" : "text-white"
                         )}
                       >
-                        {step.title}
+                        <InlineCode>{step.title}</InlineCode>
                       </h4>
                       <ResponsibilityBadge responsibility={step.responsibility} />
                     </div>
@@ -159,17 +160,21 @@ export function ChecklistProgress({ guideId, steps }: ChecklistProgressProps) {
               </div>
 
               {/* Step Body */}
-              {isOpen && (
-                <div className="border-t border-slate-800/80 p-4 pt-3 space-y-3.5 text-xs text-slate-300 bg-slate-950/30">
+                <div
+                  className={cn(
+                    "border-t border-slate-800/80 p-4 pt-3 space-y-3.5 text-xs text-slate-300 bg-slate-950/30 print:block",
+                    !isOpen && "hidden"
+                  )}
+                >
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <span className="font-semibold text-slate-200">What to do:</span>
-                      <p className="leading-relaxed text-slate-300">{step.whatToDo}</p>
+                      <p className="leading-relaxed text-slate-300"><InlineCode>{step.whatToDo}</InlineCode></p>
                     </div>
 
                     <div className="space-y-1">
                       <span className="font-semibold text-slate-200">Why it matters:</span>
-                      <p className="leading-relaxed text-slate-400">{step.whyItMatters}</p>
+                      <p className="leading-relaxed text-slate-400"><InlineCode>{step.whyItMatters}</InlineCode></p>
                     </div>
                   </div>
 
@@ -185,7 +190,7 @@ export function ChecklistProgress({ guideId, steps }: ChecklistProgressProps) {
                             rel="noopener noreferrer"
                             className="text-indigo-400 hover:text-indigo-300 inline-flex items-center gap-0.5 underline text-[11px]"
                           >
-                            Open Console <ExternalLink className="h-3 w-3" />
+                            Open page <ExternalLink className="h-3 w-3" />
                           </a>
                         )}
                       </div>
@@ -212,7 +217,7 @@ export function ChecklistProgress({ guideId, steps }: ChecklistProgressProps) {
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         How to know it is complete:
                       </span>
-                      <p className="text-slate-300">{step.howToVerifyComplete}</p>
+                      <p className="text-slate-300"><InlineCode>{step.howToVerifyComplete}</InlineCode></p>
                     </div>
 
                     <div className="space-y-1">
@@ -220,7 +225,7 @@ export function ChecklistProgress({ guideId, steps }: ChecklistProgressProps) {
                         <AlertCircle className="h-3.5 w-3.5" />
                         What to do if it fails:
                       </span>
-                      <p className="text-slate-300">{step.failureRemedies}</p>
+                      <p className="text-slate-300"><InlineCode>{step.failureRemedies}</InlineCode></p>
                     </div>
                   </div>
 
@@ -238,7 +243,6 @@ export function ChecklistProgress({ guideId, steps }: ChecklistProgressProps) {
                     )}
                   </div>
                 </div>
-              )}
             </div>
           );
         })}

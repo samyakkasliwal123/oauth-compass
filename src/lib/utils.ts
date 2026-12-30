@@ -6,6 +6,16 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** Same result on the server and in every browser, so pages never flicker on load. */
+export function formatDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "unknown date";
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+/** Keeps text from breaking out of a Markdown table cell. */
+const cell = (text: string) => text.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
+
 /**
  * Generates an exportable Markdown document from an OAuthGuide.
  */
@@ -14,7 +24,7 @@ export function generateGuideMarkdown(guide: OAuthGuide): string {
 
   lines.push(`# OAuth Setup Guide: ${guide.appName}`);
   lines.push(`**Provider**: ${guide.providerName} | **Website**: ${guide.websiteUrl}`);
-  lines.push(`**Generated**: ${new Date(guide.generatedAt).toLocaleDateString()} | **Difficulty**: ${guide.difficulty}`);
+  lines.push(`**Last checked**: ${formatDate(guide.lastUpdated)} | **Difficulty**: ${guide.difficulty}`);
   lines.push(`**Active Effort**: ${guide.activeEffortMinutes.displayString} | **External Wait**: ${guide.externalWaitTime.summary}`);
   lines.push("");
   lines.push("---");
@@ -40,6 +50,12 @@ export function generateGuideMarkdown(guide: OAuthGuide): string {
   lines.push("**When to bring your own OAuth app:**");
   guide.managedAuth.tradeoffs.whenToUseCustom.forEach((w) => lines.push(`- ${w}`));
   lines.push("");
+
+  if (guide.unresolvedQuestions?.length) {
+    lines.push("## Open questions");
+    guide.unresolvedQuestions.forEach((q) => lines.push(`- ${q}`));
+    lines.push("");
+  }
 
   lines.push("## Prerequisites");
   guide.prerequisites.forEach((p) => {
@@ -78,10 +94,12 @@ export function generateGuideMarkdown(guide: OAuthGuide): string {
   lines.push("## Scope Guidance (Least Privilege)");
   lines.push(guide.scopeGuidance.principleExplanation);
   lines.push("");
-  lines.push("| Scope | Type | Risk Level | Description |");
-  lines.push("| :--- | :--- | :--- | :--- |");
+  if (guide.scopeGuidance.scopes.length > 0) {
+    lines.push("| Scope | Type | Risk Level | Description |");
+    lines.push("| :--- | :--- | :--- | :--- |");
+  }
   guide.scopeGuidance.scopes.forEach((s) => {
-    lines.push(`| \`${s.name}\` | ${s.type} | ${s.riskLevel} | ${s.description} |`);
+    lines.push(`| \`${cell(s.name)}\` | ${s.type} | ${s.riskLevel} | ${cell(s.description)} |`);
   });
   lines.push("");
 
@@ -96,7 +114,7 @@ export function generateGuideMarkdown(guide: OAuthGuide): string {
   });
 
   lines.push("## Evidence & Source Transparency");
-  lines.push("### Official Sources:");
+  lines.push("### Sources:");
   guide.sources.forEach((s) => {
     lines.push(`- [${s.title}](${s.url}) (Checked: ${s.lastCheckedDate}, Type: ${s.sourceType})`);
   });

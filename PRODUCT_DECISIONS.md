@@ -1,7 +1,7 @@
 # OAuth Compass — Product Decisions Document
 
 **Role:** Associate Product Manager (Developer-Focused SaaS Take-Home Assessment)  
-**Date:** October 28, 2026  
+**Date:** October 28, 2026 (updated December 30, 2026)  
 **Product:** OAuth Compass (A Research-Backed OAuth Setup Assistant)
 
 ---
@@ -12,7 +12,7 @@ Developers building autonomous AI agents frequently need to connect to third-par
 
 However, registering a custom OAuth 2.0 application with these providers is filled with hidden friction:
 1. **Unclear Architecture Decisions:** Developers do not know whether they actually need a custom developer-console application or if they can leverage a managed OAuth provider (like Composio Managed Auth).
-2. **Conflated Time Horizons:** Providers either hide or obfuscate approval delays. A developer might finish code in 20 minutes only to find out Google Drive requires a 6-week third-party CASA audit costing $15,000 for restricted scopes.
+2. **Conflated Time Horizons:** Providers either hide or obscure approval delays. A developer might finish the code in 20 minutes, only to learn that reading a whole Google Drive needs a review of several weeks and may need a yearly security assessment.
 3. **Ambiguous Agent vs Human Boundaries:** Many tools unrealistically promise that AI agents can "do everything", whereas legal terms acceptance, domain verification in Search Console, and secret retrieval strictly require human intervention.
 4. **Outdated Documentation & Link Rot:** Developer documentation moves frequently (e.g. HubSpot restructuring its developer portal), leading to broken URLs and invalid instructions.
 
@@ -32,8 +32,8 @@ However, registering a custom OAuth 2.0 application with these providers is fill
 
 ## 3. Product Principles
 
-1. **Evidence Grounding Over AI Hallucination:** Never invent a turnaround time or claim to have verified an official source when that did not happen. If an approval time is unconfirmed, mark it explicitly as *"Not publicly confirmed; confirm with provider"*.
-2. **Distinct Time Concepts:** Active hands-on developer effort (15–30 min) must never be conflated with external bureaucratic review queues (1–3 weeks).
+1. **Evidence before AI output:** Never invent a turnaround time or claim to have verified an official source when that did not happen. If an approval time is unconfirmed, mark it explicitly as *"Not publicly confirmed; confirm with provider"*.
+2. **Distinct Time Concepts:** Hands-on developer effort (often 15–30 minutes) must never be mixed with outside review queues, which can last weeks.
 3. **Pragmatic Automation (Honest Agent Boundaries):** Categorize every step into one of three explicit states:
    - `Agent can perform` (e.g., draft code, generate URL, validate schema)
    - `Agent can assist; developer must confirm` (e.g., recommend scopes, test TLS)
@@ -46,9 +46,9 @@ However, registering a custom OAuth 2.0 application with these providers is fill
 
 | Decision | Selected Option | Considered Alternative | Trade-Off & Rationale |
 | :--- | :--- | :--- | :--- |
-| **Frontend Framework** | Next.js 15 (App Router, Tailwind CSS) | Single Page React App (Vite) | App Router provides server-side rendering for persistent SEO-friendly shareable URLs (`/guides/[id]`) and clean API route co-location. |
-| **Persistence Layer** | Persistent File-Backed Repository (`data/guides.json`) | Remote PostgreSQL / Supabase | A file-backed repository with atomic writes requires zero paid external database keys, works reliably in any hosting environment, and ensures shareable links (`/guides/[id]`) survive server reboots without external downtime. |
-| **Research Engine** | Hybrid: Heuristic Knowledge + Safe Public Retrieval + LLM Fallback | Pure LLM Prompting | Pure LLM prompting hallucinates URLs and turnaround times. The hybrid model grounds facts in retrieved official documentation and applies explicit verification status badges. |
+| **Frontend Framework** | Next.js 16 (App Router, Tailwind CSS) | Single Page React App (Vite) | Checked guides are pre-built pages that load fast and can be found by search engines, and the API lives in the same project. |
+| **Persistence Layer** | Links that contain the guide, plus an optional database | File on the server (used in the first version) | Cloud servers do not keep files, so saved guides and their links would vanish. A link that carries its own guide always works. Adding a database gives shorter links. |
+| **Research Engine** | Search, then AI, then server-side checks | Pure LLM prompting | A model alone can invent links and waiting times. The server compares each claim with the pages it retrieved and lowers the label when they do not match. |
 | **State Persistence** | LocalStorage with User Notice | User Auth / Accounts | Adding user accounts introduces unnecessary signup barriers. Storing checklist progress in localStorage gives instant utility while keeping the tool completely friction-free. |
 
 ---
@@ -63,16 +63,16 @@ Total Elapsed Time = Active Developer Effort + External Approval Delay + Rework 
 * **External Waiting Time:** 
   - **Instant (0 days):** Private app installations, direct install links with workspace admin consent (Slack internal, Notion public link, HubSpot direct install).
   - **Testing Mode (0 days):** Up to 100 registered test accounts in Google Cloud Console.
-  - **Sensitive Scope Verification (3–7 business days):** Google verification for `drive.file`.
-  - **Restricted Scope Verification (4–8 weeks):** Third-party CASA Tier 2/Tier 3 lab assessment for full Google Drive access ($1,500–$15,000 fee).
-  - **Public Marketplace Listing (1–3 weeks):** Slack App Directory or HubSpot App Marketplace.
+  - **Google brand verification (2–3 business days):** the usual step for `drive.file`, which is non-sensitive. Sensitive scopes can take up to 10 days.
+  - **Google restricted scopes (several weeks):** full Drive access. Also needs a yearly security assessment if the data passes through your servers. Google publishes no price.
+  - **Public marketplace listing:** Slack up to 10 business days plus up to 10 weeks; Notion replies in 5–10 business days; HubSpot up to about 60 days.
 
 ---
 
 ## 6. Known Limitations
 
 1. **Provider Console UI Updates:** Major SaaS providers periodically redesign their developer settings dashboards; screenshot references may differ slightly from live portals over time.
-2. **Third-Party Lab Pricing:** CASA lab fees fluctuate between security vendors and are estimated from industry averages.
+2. **Security assessment cost:** Google does not publish it, so we do not quote a figure.
 3. **Rate Limits & Tier Gating:** Certain providers (e.g., HubSpot Custom Objects) gate OAuth scopes behind enterprise tiers, which cannot be programmatically detected without customer portal access.
 
 ---

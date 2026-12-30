@@ -7,6 +7,8 @@ import { DifficultyBadge } from "./DifficultyBadge";
 import { ManagedAuthBanner } from "./ManagedAuthBanner";
 import { ChecklistProgress } from "./ChecklistProgress";
 import { EvidenceTracker } from "./EvidenceTracker";
+import { InlineCode } from "./InlineCode";
+import { formatDate } from "@/lib/utils";
 import { ShareModal } from "./ShareModal";
 import { IssueReportModal } from "./IssueReportModal";
 import {
@@ -27,10 +29,11 @@ import {
 
 interface GuideViewProps {
   guide: OAuthGuide;
-  isPersistentShare?: boolean;
+  /** Path that reopens this exact guide. */
+  sharePath: string;
 }
 
-export function GuideView({ guide, isPersistentShare = false }: GuideViewProps) {
+export function GuideView({ guide, sharePath }: GuideViewProps) {
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [issueModalOpen, setIssueModalOpen] = useState(false);
 
@@ -48,7 +51,7 @@ export function GuideView({ guide, isPersistentShare = false }: GuideViewProps) 
             <span className="text-slate-200 font-medium">{guide.appName}</span>
             {guide.isSeeded && (
               <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-500/20">
-                Verified Seed Guide
+                Checked guide
               </span>
             )}
           </div>
@@ -75,21 +78,23 @@ export function GuideView({ guide, isPersistentShare = false }: GuideViewProps) 
       </div>
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+        {sharePath.includes("#") && (
+          <p className="rounded-xl border border-amber-500/20 bg-amber-950/10 p-3 text-xs text-amber-200">
+            This guide was made automatically and is stored in the link itself, so nobody has reviewed it. Check
+            important details with the provider before you act on them.
+          </p>
+        )}
+
         {/* Guide Header Card */}
         <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6 sm:p-8 space-y-6">
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
             <div className="flex items-start gap-4">
-              {guide.logoUrl ? (
-                <img
-                  src={guide.logoUrl}
-                  alt={guide.appName}
-                  className="h-16 w-16 rounded-2xl object-contain bg-slate-800 p-2 border border-slate-700/80 shadow-md shrink-0"
-                />
-              ) : (
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-950 border border-indigo-500/30 text-indigo-300 font-bold text-xl shrink-0">
-                  {guide.appName.slice(0, 2).toUpperCase()}
-                </div>
-              )}
+              <div
+                aria-hidden="true"
+                className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-950 border border-indigo-500/30 text-indigo-300 font-bold text-xl shrink-0"
+              >
+                {guide.appName.slice(0, 2).toUpperCase()}
+              </div>
 
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -112,7 +117,7 @@ export function GuideView({ guide, isPersistentShare = false }: GuideViewProps) 
                   </a>
                 </p>
                 <p className="text-xs text-slate-500 pt-1">
-                  Last verified: {new Date(guide.lastUpdated).toLocaleDateString()} • Research version: {guide.researchVersion}
+                  {guide.researchVersion.startsWith("2.0") ? "Facts last checked" : "Researched"}: {formatDate(guide.lastUpdated)}
                 </p>
               </div>
             </div>
@@ -121,7 +126,7 @@ export function GuideView({ guide, isPersistentShare = false }: GuideViewProps) 
               <DifficultyBadge
                 difficulty={guide.difficulty}
                 showExplanation
-                explanationSummary={guide.difficultyExplanation.overallSummary}
+                explanationSummary={guide.difficultyExplanation.overallSummary.replace(/`/g, "")}
               />
             </div>
           </div>
@@ -148,13 +153,13 @@ export function GuideView({ guide, isPersistentShare = false }: GuideViewProps) 
                 <Hourglass className="h-4 w-4" />
                 External Approval Delay
               </div>
-              <div className="text-xl font-bold text-white">
+              <div className="text-base font-bold text-white">
                 {guide.externalWaitTime.status === "instant"
-                  ? "Instant (0 Days)"
-                  : guide.externalWaitTime.summary}
+                  ? "None for direct installs"
+                  : <InlineCode>{guide.externalWaitTime.summary}</InlineCode>}
               </div>
               <p className="text-[11px] text-slate-400">
-                {guide.externalWaitTime.explanation}
+                <InlineCode>{guide.externalWaitTime.explanation}</InlineCode>
               </p>
             </div>
 
@@ -166,13 +171,13 @@ export function GuideView({ guide, isPersistentShare = false }: GuideViewProps) 
               </div>
               <div className="text-xl font-bold text-slate-200">
                 {guide.externalWaitTime.status === "instant"
-                  ? "Same-Day Deployment"
+                  ? "Same day for direct installs"
                   : guide.externalWaitTime.extendedDays
                   ? `Up to ${guide.externalWaitTime.extendedDays} days`
-                  : "Dependent on Provider"}
+                  : "Depends on the provider"}
               </div>
               <p className="text-[11px] text-slate-400">
-                Active effort + external verification queue and rework buffers.
+                Hands-on time plus the longest approval wait we found.
               </p>
             </div>
           </div>
@@ -184,7 +189,7 @@ export function GuideView({ guide, isPersistentShare = false }: GuideViewProps) 
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-indigo-400" />
               <span className="text-xs font-semibold uppercase tracking-wider text-indigo-300">
-                Recommended Architectural Strategy
+                Recommended for you
               </span>
             </div>
             <h3 className="text-lg font-bold text-white">{guide.recommendedApproach}</h3>
@@ -206,12 +211,12 @@ export function GuideView({ guide, isPersistentShare = false }: GuideViewProps) 
         )}
 
         {/* Managed Auth vs Custom App Evaluation */}
-        <ManagedAuthBanner managedAuth={guide.managedAuth} appName={guide.appName} />
+        <ManagedAuthBanner managedAuth={guide.managedAuth} />
 
         {/* Overview & Intended Use Case */}
         <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-6 space-y-3">
           <h2 className="text-base font-bold text-white">Integration Overview & Intended Use Case</h2>
-          <p className="text-sm text-slate-300 leading-relaxed">{guide.overview}</p>
+          <p className="text-sm text-slate-300 leading-relaxed"><InlineCode>{guide.overview}</InlineCode></p>
           <div className="rounded-lg bg-slate-950/60 p-3 text-xs border border-slate-800/80 text-slate-300">
             <strong className="text-indigo-300">Target AI Agent Use Case: </strong>
             {guide.intendedUseCase}
@@ -224,11 +229,11 @@ export function GuideView({ guide, isPersistentShare = false }: GuideViewProps) 
             <div className="flex items-center gap-2 text-amber-400">
               <Info className="h-4 w-4" />
               <h3 className="text-base font-bold text-white">
-                Research Limitations & Unanswered Questions
+                Open questions
               </h3>
             </div>
             <p className="text-xs text-slate-300">
-              To avoid hallucinating non-existent policies, the following items remain unconfirmed from public documentation and require manual developer verification:
+              We could not confirm these from public documentation. Check them with the provider before you rely on this guide:
             </p>
             <ul className="space-y-1.5 text-xs text-slate-300 list-disc list-inside">
               {guide.unresolvedQuestions.map((q, idx) => (
@@ -347,12 +352,12 @@ export function GuideView({ guide, isPersistentShare = false }: GuideViewProps) 
             </h3>
             <ul className="space-y-2 text-xs text-slate-300 list-disc list-inside">
               {guide.redirectUriRules.rules.map((rule, i) => (
-                <li key={i} className="leading-relaxed">{rule}</li>
+                <li key={i} className="leading-relaxed"><InlineCode>{rule}</InlineCode></li>
               ))}
             </ul>
             <div className="rounded-lg bg-slate-950 p-3 text-xs text-slate-400 border border-slate-800">
               <strong className="text-slate-200">Provider Specific Note: </strong>
-              {guide.redirectUriRules.notes}
+              <InlineCode>{guide.redirectUriRules.notes}</InlineCode>
             </div>
           </div>
 
@@ -365,11 +370,11 @@ export function GuideView({ guide, isPersistentShare = false }: GuideViewProps) 
             <div className="space-y-3 text-xs text-slate-300">
               <div>
                 <strong className="text-indigo-300 block mb-1">Development & Testing Mode:</strong>
-                <p className="leading-relaxed text-slate-400">{guide.testingVsProduction.testingNotes}</p>
+                <p className="leading-relaxed text-slate-400"><InlineCode>{guide.testingVsProduction.testingNotes}</InlineCode></p>
               </div>
               <div className="pt-2 border-t border-slate-800/80">
                 <strong className="text-emerald-300 block mb-1">Production Readiness:</strong>
-                <p className="leading-relaxed text-slate-400">{guide.testingVsProduction.productionNotes}</p>
+                <p className="leading-relaxed text-slate-400"><InlineCode>{guide.testingVsProduction.productionNotes}</InlineCode></p>
               </div>
               {guide.testingVsProduction.userCapsOrLimits && (
                 <div className="rounded-lg bg-amber-950/20 border border-amber-500/20 p-2.5 text-amber-300 text-[11px]">
@@ -385,9 +390,10 @@ export function GuideView({ guide, isPersistentShare = false }: GuideViewProps) 
         <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-6 space-y-4">
           <div>
             <h3 className="text-base font-bold text-white">Scope & Permission Minimization (Least Privilege)</h3>
-            <p className="text-xs text-slate-400 mt-1">{guide.scopeGuidance.principleExplanation}</p>
+            <p className="text-xs text-slate-400 mt-1"><InlineCode>{guide.scopeGuidance.principleExplanation}</InlineCode></p>
           </div>
 
+          {guide.scopeGuidance.scopes.length > 0 && (
           <div className="overflow-x-auto text-xs">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -419,13 +425,14 @@ export function GuideView({ guide, isPersistentShare = false }: GuideViewProps) 
                     </td>
                     <td className="py-2.5 px-3">{scope.description}</td>
                     <td className="py-2.5 px-3 text-slate-400 italic">
-                      {scope.leastPrivilegeAlternative || "None (already optimal)"}
+                      {scope.leastPrivilegeAlternative ? <InlineCode>{scope.leastPrivilegeAlternative}</InlineCode> : "-"}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          )}
         </div>
 
         {/* Common Blockers & Remedies */}
@@ -447,19 +454,19 @@ export function GuideView({ guide, isPersistentShare = false }: GuideViewProps) 
                 </div>
                 <div>
                   <strong className="text-slate-300">Symptoms: </strong>
-                  <span className="text-slate-400">{blocker.symptoms}</span>
+                  <span className="text-slate-400"><InlineCode>{blocker.symptoms}</InlineCode></span>
                 </div>
                 <div>
                   <strong className="text-slate-300">Root Cause: </strong>
-                  <span className="text-slate-400">{blocker.cause}</span>
+                  <span className="text-slate-400"><InlineCode>{blocker.cause}</InlineCode></span>
                 </div>
                 <div className="rounded-lg bg-emerald-950/20 border border-emerald-900/40 p-2.5 text-emerald-300">
                   <strong>Remedy: </strong>
-                  {blocker.remedy}
+                  <InlineCode>{blocker.remedy}</InlineCode>
                 </div>
                 <div className="text-[11px] text-indigo-400">
                   <strong>Agent Help: </strong>
-                  {blocker.agentAssistance}
+                  <InlineCode>{blocker.agentAssistance}</InlineCode>
                 </div>
               </div>
             ))}
@@ -470,23 +477,18 @@ export function GuideView({ guide, isPersistentShare = false }: GuideViewProps) 
         <EvidenceTracker
           sources={guide.sources}
           claims={guide.claims}
-          appName={guide.appName}
         />
       </div>
 
       {/* Share Modal */}
-      <ShareModal
-        guide={guide}
-        isOpen={shareModalOpen}
-        onClose={() => setShareModalOpen(false)}
-      />
+      {shareModalOpen && (
+        <ShareModal guide={guide} sharePath={sharePath} onClose={() => setShareModalOpen(false)} />
+      )}
 
       {/* Issue Report Modal */}
-      <IssueReportModal
-        guideName={guide.appName}
-        isOpen={issueModalOpen}
-        onClose={() => setIssueModalOpen(false)}
-      />
+      {issueModalOpen && (
+        <IssueReportModal guideName={guide.appName} onClose={() => setIssueModalOpen(false)} />
+      )}
     </div>
   );
 }
