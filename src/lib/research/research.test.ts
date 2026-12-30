@@ -155,7 +155,7 @@ describe("full research run", () => {
     }));
     const { guide } = await generateOAuthGuide(asana);
     expect(guide.researchVersion).toBe("3.0-ai-researched");
-    expect(models[1]).toContain("gemini-flash-latest");
+    expect(models[1]).toContain("gemini-3.5-flash-lite");
     expect(models[0]).not.toContain("key=");
   });
 

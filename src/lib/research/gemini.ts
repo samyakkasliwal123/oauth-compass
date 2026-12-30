@@ -5,7 +5,8 @@ import { recommend, userContextOf } from "./recommend";
 import { EvidenceItem, ResearchRequest } from "./types";
 
 const DEFAULT_MODEL = "gemini-3.8-flash";
-const BACKUP_MODEL = "gemini-flash-latest";
+const BACKUP_MODEL = "gemini-3.5-flash-lite";
+const TIMEOUT_MS = 50_000;
 
 export function getGeminiKey(): string | undefined {
   return (process.env.GEMINI_API_KEY || process.env.LLM_API_KEY)?.trim() || undefined;
@@ -53,9 +54,13 @@ async function callGemini(apiKey: string, model: string, prompt: string): Promis
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
+        generationConfig: {
+          responseMimeType: "application/json",
+          // The default level can think for over a minute. This task is mostly careful writing.
+          thinkingConfig: { thinkingLevel: "low" },
+        },
       }),
-      signal: AbortSignal.timeout(75_000),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     }
   );
   if (!res.ok) throw new Error(`Gemini returned status ${res.status}`);
