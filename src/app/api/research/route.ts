@@ -3,7 +3,7 @@ import { GenerateGuideInputSchema } from "@/lib/schema";
 import { generateOAuthGuide, InputError } from "@/lib/research/service";
 import { isRateLimited } from "@/lib/rate-limit";
 
-export const maxDuration = 200;
+export const maxDuration = 150;
 
 function visibleError(err: unknown): string {
   if (err instanceof InputError) return err.message;

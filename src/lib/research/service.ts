@@ -98,7 +98,7 @@ export async function generateOAuthGuide(
     message: `Found ${evidence.length} relevant ${evidence.length === 1 ? "page" : "pages"}. Sorting official from secondary...`,
   });
 
-  onProgress({ stage: "generating", message: "Writing your guide..." });
+  onProgress({ stage: "generating", message: "Writing your guide. This usually takes under a minute..." });
   const apiKey = getGeminiKey();
   const generated = apiKey && evidence.length > 0 ? await generateWithGemini(apiKey, request, evidence) : null;
   const reason = !apiKey ? "not-configured" : evidence.length === 0 ? "no-evidence" : "failed";
