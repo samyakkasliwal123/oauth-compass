@@ -96,7 +96,7 @@ export function Footer() {
         </div>
 
         <div className="mt-8 pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-slate-500">
-          <p>© 2026 OAuth Compass. Built for the Associate Product Manager Take-Home Assessment.</p>
+          <p>© 2026 OAuth Compass.</p>
           <p className="text-[11px]">
             Unverified estimates are explicitly marked as estimates. Always verify with official provider portals before commercial deployment.
           </p>

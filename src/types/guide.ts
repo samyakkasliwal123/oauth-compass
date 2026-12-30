@@ -145,7 +145,7 @@ export interface OAuthGuide {
   overview: string;
   intendedUseCase: string;
   
-  // Recommendations & APM Rationale
+  // Recommendations
   recommendedApproach?: string;
   recommendationRationale?: string;
   unresolvedQuestions?: string[];

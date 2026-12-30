@@ -180,7 +180,7 @@ export const OAuthGuideSchema = z.object({
   overview: z.string().min(1),
   intendedUseCase: z.string().min(1),
   
-  // Recommendations & APM Rationale
+  // Recommendations
   recommendedApproach: z.string().optional(),
   recommendationRationale: z.string().optional(),
   unresolvedQuestions: z.array(z.string()).optional(),
