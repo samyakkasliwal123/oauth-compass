@@ -1,6 +1,5 @@
 # OAuth Compass — Product Decisions Document
 
-**Role:** Associate Product Manager (Developer-Focused SaaS Take-Home Assessment)  
 **Date:** October 28, 2026 (updated December 30, 2026)  
 **Product:** OAuth Compass (A Research-Backed OAuth Setup Assistant)
 
